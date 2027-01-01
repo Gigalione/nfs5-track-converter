@@ -51,6 +51,10 @@ file it adds.
   the game's own files are restored from the backup first, then every installed track is built again -
   the ones you did not select too. Use it after an update of this tool.
 - Tracks can also be added one at a time to an existing install.
+- **Generate .edg collision files** (off by default; `--edg` on the command line; **EXPERIMENTAL**) also writes,
+  beside each track, the wall list the game would otherwise derive from the track at load. OpenUnleashed
+  does not have the derived collision logic as of now, so this option is REQUIRED for collisions to work there.
+  However, for the stock game, the derived collisions currently work better, so the option is off by default.
 
 Changes any OTHER tool makes to those four files after the install are not kept by Uninstall or
 Install again: they are restored to the state of the first install. Compatibility with any other
@@ -58,6 +62,25 @@ tools is NOT GUARANTEED.
 
 A track whose hash sum does not match the table (another edition or patch of the game) is listed as
 "not recognised" and skipped; the tool never guesses.
+
+## [EXPERIMENTAL] Custom tracks
+
+An add-on track for Need For Speed 4 (not one of the game's own) can be added as a track of its own:
+**Add a custom track...**, choose the folder that holds the track's `TR.FRD` and `TR0.QFS` (whatever
+their case), type the name it gets in the menu, **Install**. Or you can use the command line:
+
+    python cli.py --nfs5 "\path\to\nfs5" --custom "\path\to\the\track" --name "Its name"
+
+- The name is yours to type: nothing in the track's files names it (the field is prefilled from the
+  readme when there is one).
+- The track takes the lowest free id of 50..69. An add-on that replaces one of the game's own tracks
+  (it is installed into that track's folder) makes that track "not recognised" - add it by its folder.
+- A custom track is converted with collisions auto-generated. NFS5 collisions do not work the same as NFS4.
+  Expect places where the cars hit scenery that stands on their line, or leave the road. This will be improved
+  in future releases.
+- The track's own sky picture (`SKY.QFS`) is used when its folder has one, else the stock sky.
+  A track without its own sound gets no ambience.
+- Add-on tracks are installed, installed again and uninstalled like the others.
 
 ## Notes
 

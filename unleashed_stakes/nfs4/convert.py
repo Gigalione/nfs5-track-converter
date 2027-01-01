@@ -7,7 +7,7 @@ import hashlib
 import re
 import struct
 
-from nfs4 import frd, occluders, qfs, sky
+from nfs4 import frd, occluders, qfs, sky, source
 from nfs5 import crp as crplib, fsh as fshlib, lsp as lsplib, meshbuild as mb, sim
 
 Result = collections.namedtuple('Result', 'crp bank lsp')
@@ -1019,18 +1019,18 @@ def convert(nfs4_dir, donor_crp, donor_fsh, name, nblocks=6, lateral=500.0, scal
             alpha_template=ALPHA_TEMPLATE, alpha_flags=None, log=print, trace=None, floors='sink', skip_prefixes=('HZ',), mirror=False, fence_flags=0x20, fence_strips=True, snow_template=None, rigid=True, prop_tags=None, anim_drop=(), ground_lift=(), sim_width_floor=0.0, sim_width=None, sim_width_scale=1.0, sim_width_zones=(), sim_avoid=False, sim_asphalt=False, sim_asphalt_slices=None, dist_scale=1.0, dist_far=(), edge_walls=False, ground_flags=0x20, wall_margin=0.5, wall_mode='fence', vroad_extra=4.0, overrides=None, occlude=False, occluder_alpha=0x30, occluder_color=(160, 165, 175), drive=False, drive_margin=20.0, drive_rise=None, drive_roof=3.5, drive_steep=0.35, drive_reach=30.0, wall_textures=(), billboard_textures=(), reflections=(), solids=(), reach=True, global_objects=True, animate=True, anim_scale=1.0, composite_additive=False, sea=None, sea_art=None, overhead_static=False, lanes=True, lane_width=LANE_WIDTH, fence_template=None, sea_raise=(), surfaces=None, surface_asphalt=(), lights=True, special_objects=False, alpha_two_sided=True, alpha_cutout=False, tunnels=(), sprite_cross=False, alpha_upsample=1, filter_templates=True,
              prop_lift=True, vis_segments=(), sim_boxes=(), anim_scroll=(), anim_speed=None, anim_flowkeep=(), sprite_textures=None,
              grid_width=None):
-    F = frd.parse(open(nfs4_dir + '/TR.FRD', 'rb').read())
+    F = frd.parse(open(source.path(nfs4_dir, 'TR.FRD'), 'rb').read())
     n_ori = _fix_orientation_flags(F)
     if n_ori:
         log('orientation flags: %d polygons without any take their texture\'s commonest ones' % n_ori)
     n_rev = _fix_reversed_quads(F)
     if n_rev:
         log('wound backwards: %d quads wound backwards take their texture two corners round (their texture\'s other quads all climb the other way)' % n_rev)
-    tex = qfs.by_id(qfs.load(nfs4_dir + '/TR0.QFS'))
+    tex = qfs.by_id(qfs.load(source.path(nfs4_dir, 'TR0.QFS')))
     drop_ids, surfaces, surface_asphalt, reflections, solids, tunnels, anim_scroll, anim_speed, anim_flowkeep = _resolve_cfg_keys(
         tex, drop_ids, surfaces, surface_asphalt, reflections, solids, tunnels, anim_scroll, anim_speed, anim_flowkeep)
     if composite_additive:
-        earth = sky.parse_earth(nfs4_dir + '/TR.INI')[0]
+        earth = sky.parse_earth(source.path(nfs4_dir, 'TR.INI'))[0]
         if earth:
             for tid, t in list(tex.items()):
                 if t.text == '<additive>' and t.pixels:
@@ -1089,7 +1089,7 @@ def convert(nfs4_dir, donor_crp, donor_fsh, name, nblocks=6, lateral=500.0, scal
             tex[SEA_ID] = qfs.Entry(sea_name, 4, 4, [(255, 255, 255, 255)] * 16, '')
         else:
             wt_ = tex.get(sea)
-            earth_ = sky.parse_earth(nfs4_dir + '/TR.INI')[0] if wt_ is not None and wt_.pixels else None
+            earth_ = sky.parse_earth(source.path(nfs4_dir, 'TR.INI'))[0] if wt_ is not None and wt_.pixels else None
             if wt_ is not None and wt_.pixels and earth_:
                 tex[SEA_ID] = qfs.Entry('sea0', wt_.width, wt_.height,
                                         [(255, min(255, earth_[0] + p[1]), min(255, earth_[1] + p[2]), min(255, earth_[2] + p[3]))

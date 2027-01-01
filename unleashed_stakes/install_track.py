@@ -7,9 +7,10 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 import clone_track
-from nfs4 import convert, frd, sky
+from nfs4 import convert, frd, sky, source
 from nfs5 import donors
 from nfs5 import scn
+from nfs5 import edg
 
 def free_text_base(root):
     from nfs5 import loc
@@ -160,11 +161,12 @@ def set_night_light(root, stock, name, night):
     patched = set_night_render_methods(os.path.join(tdir, name + '.crp'))
     print('night: dark light header + night render methods (%s)' % ', '.join(patched or ['none found']))
 
-def install(root, stock, nfs4, name, tid, tbase, display, sky_base=None, snow=False, band=None, dome=None, fit=(6, 45, 28), fog_scale=1.0, fog_floor=0.0, earth=False, designed=False, water=None, world_col=False, dome_flat=False, band_top=None, band_art_shift=0.0, band_wrap=None, grid_back=12, **opts):
+def install(root, stock, nfs4, name, tid, tbase, display, sky_base=None, snow=False, band=None, dome=None, fit=(6, 45, 28), fog_scale=1.0, fog_floor=0.0, earth=False, designed=False, water=None, world_col=False, dome_flat=False, band_top=None, band_art_shift=0.0, band_wrap=None, grid_back=12,
+            edg_on=False, **opts):
     from nfs5 import trk
     opts.setdefault('occlude', False)
     from nfs4 import sky as skylib
-    opts.setdefault('occluder_color', skylib.parse_fog(os.path.join(nfs4, 'TR.INI'))[0])
+    opts.setdefault('occluder_color', skylib.parse_fog(source.path(nfs4, 'TR.INI'))[0])
     present = any(trk.cstr(e[8:28]).lower() == name for e in trk.split(open(os.path.join(root, 'FEData', 'Data', 'nfs5.trk'), 'rb').read()))
     if not present:
         clone_track.clone(root, donors.stem('geo'), name, tid, tbase or free_text_base(root), display)
@@ -177,7 +179,7 @@ def install(root, stock, nfs4, name, tid, tbase, display, sky_base=None, snow=Fa
         stale = os.path.join(tdir, name + ext)
         if os.path.exists(stale):
             os.remove(stale)
-    F = frd.parse(open(nfs4 + '/TR.FRD', 'rb').read())
+    F = frd.parse(open(source.path(nfs4, 'TR.FRD'), 'rb').read())
     polys = []
     echo = opts.pop('tunnel_echo', False)
     sound = opts.pop('sound', None)
@@ -190,6 +192,8 @@ def install(root, stock, nfs4, name, tid, tbase, display, sky_base=None, snow=Fa
                         fence_template=fence_template(stock),
                         sea_art=donors.file(donor, (sky_base or donors.stem('fence')).lower() + '.fsh'), trace=polys, **opts)
     open('%s/%s.crp' % (tdir, name), 'wb').write(r.crp.tobytes())
+    if edg_on:
+        open('%s/%s.edg' % (tdir, name), 'wb').write(edg.from_track(r.crp).tobytes())
     r.bank.save('%s/%s.fsh' % (tdir, name))
     write_keys(tdir, name)
     write_fstart(tdir, name, grid_back=grid_back)

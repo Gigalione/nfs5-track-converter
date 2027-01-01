@@ -4,7 +4,7 @@ import re
 import shutil
 import struct
 
-from nfs4 import qfs
+from nfs4 import qfs, source
 from nfs5 import donors, fsh as fshlib
 
 def panorama(nfs4_dir, prefix='HDC'):
@@ -28,7 +28,7 @@ def resample(w, h, px, nw, nh):
 def horz(nfs4_dir, mode='ring', rows=(0, 128), fit=None, own=False, sky=None, bake=False, sky_col=None, wrap=None):
     w, h, px = panorama(nfs4_dir)
     mirror = 1
-    mm = re.search(r'hrzMirror\s*=\s*(\d)', open(os.path.join(nfs4_dir, 'TR.INI'), 'r', errors='replace').read())
+    mm = re.search(r'hrzMirror\s*=\s*(\d)', open(source.path(nfs4_dir, 'TR.INI'), 'r', errors='replace').read())
     if mm:
         mirror = int(mm.group(1))
     wrap = wrap or ('mirror' if mirror else 'stretch')
@@ -212,8 +212,9 @@ def sky_edge(bank, mapname):
 def write_sky(nfs4_dir, donor_sky_dir, out_dir, donor, name, mode, rows=(0, 128), fit=None, band=None, fog_scale=None, earth=False, dome=None, max_y=0.0, fog_floor=0.0, designed=False, water=None, world_col=False, dome_flat=False, band_top=None, art_shift=0.0, band_wrap=None):
     for ext in ('txt', 'bin'):
         shutil.copy(donors.file(donor_sky_dir, '%s.%s' % (donor, ext)), os.path.join(out_dir, '%s.%s' % (name, ext)))
-    has_panorama = mode and any(t.name == 'HDC0' for t in qfs.load(os.path.join(nfs4_dir, 'SKY.QFS')))
-    strip = parse_strip(os.path.join(nfs4_dir, 'TR.INI'))
+    sky_qfs = source.path(nfs4_dir, 'SKY.QFS')
+    has_panorama = mode and os.path.isfile(sky_qfs) and any(t.name == 'HDC0' for t in qfs.load(sky_qfs))
+    strip = parse_strip(source.path(nfs4_dir, 'TR.INI'))
     sky_low = None
     if designed and has_panorama:
         _w, _h, pan = panorama(nfs4_dir)
@@ -223,7 +224,7 @@ def write_sky(nfs4_dir, donor_sky_dir, out_dir, donor, name, mode, rows=(0, 128)
         if tops:
             sky_low = tuple(sum(c[k + 1] for c in tops) // len(tops) for k in range(3))
         else:
-            fog_col, _, _ = parse_fog(os.path.join(nfs4_dir, 'TR.INI'))
+            fog_col, _, _ = parse_fog(source.path(nfs4_dir, 'TR.INI'))
             sky_low = fog_col
     if band is None and strip and has_panorama:
         pbot, ptop, mid, rad = strip
@@ -271,13 +272,13 @@ def write_sky(nfs4_dir, donor_sky_dir, out_dir, donor, name, mode, rows=(0, 128)
             struct.pack_into('<f', raw, 0x48, dome)
         open(path, 'wb').write(raw)
     if earth:
-        top, bot = parse_earth(os.path.join(nfs4_dir, 'TR.INI'))
+        top, bot = parse_earth(source.path(nfs4_dir, 'TR.INI'))
         if top and bot:
             path = os.path.join(out_dir, name + '.bin')
             data = apply_earth(open(path, 'rb').read(), top, bot)
             open(path, 'wb').write(data)
     if fog_scale:
-        base_col, base_den, keys = parse_fog(os.path.join(nfs4_dir, 'TR.INI'))
+        base_col, base_den, keys = parse_fog(source.path(nfs4_dir, 'TR.INI'))
         path = os.path.join(out_dir, name + '.bin')
         data = pack_fog(open(path, 'rb').read(), keys, base_col, max(base_den, fog_floor), fog_scale,
                         col=sky_low if designed else None,
@@ -288,9 +289,9 @@ def write_sky(nfs4_dir, donor_sky_dir, out_dir, donor, name, mode, rows=(0, 128)
         bank.replace('horz', 256, 256, calibration(mode.split('_')[0]), mips=0)
     elif designed and not has_panorama:
         maps = parse_skymaps(donors.file(donor_sky_dir, donor + '.txt'))
-        sky_top = parse_skytop(os.path.join(nfs4_dir, 'TR.INI'))
-        earth_top, earth_bot = parse_earth(os.path.join(nfs4_dir, 'TR.INI'))
-        fog_col = parse_fog(os.path.join(nfs4_dir, 'TR.INI'))[0]
+        sky_top = parse_skytop(source.path(nfs4_dir, 'TR.INI'))
+        earth_top, earth_bot = parse_earth(source.path(nfs4_dir, 'TR.INI'))
+        fog_col = parse_fog(source.path(nfs4_dir, 'TR.INI'))[0]
         wt = qfs.by_id(qfs.load(os.path.join(nfs4_dir, 'TR0.QFS'))).get(water) if water is not None else None
         if maps and sky_top and earth_top and earth_bot:
             if lifted:
@@ -305,7 +306,7 @@ def write_sky(nfs4_dir, donor_sky_dir, out_dir, donor, name, mode, rows=(0, 128)
             if sky_low:
                 maps = parse_skymaps(donors.file(donor_sky_dir, donor + '.txt'))
                 if maps:
-                    sky_top = None if dome_flat else parse_skytop(os.path.join(nfs4_dir, 'TR.INI'))
+                    sky_top = None if dome_flat else parse_skytop(source.path(nfs4_dir, 'TR.INI'))
                     if sky_top:
                         plateau = 0.09
                         if lifted:

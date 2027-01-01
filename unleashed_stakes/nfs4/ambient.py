@@ -3,6 +3,7 @@ import os
 import re
 import struct
 
+from nfs4 import source
 from nfs5 import donors, refpack
 
 BANK_OF = (12, 15, 10, 13, 16, 14, 11, 17, 17, 17, 0, 1, 2, 3, 4, 5, 6, 7, 8)
@@ -543,7 +544,7 @@ class TrackSounds:
     def __init__(self, track_dir, trams, frame, vroad, zones, index):
         self.index = index
         self.sounds = {}
-        for slot in sorted({z['slot'] for z in zones} | {s[3] for s in sound_sources(open(os.path.join(track_dir, 'TR.FRD'), 'rb').read())}):
+        for slot in sorted({z['slot'] for z in zones} | {s[3] for s in sound_sources(open(source.path(track_dir, 'TR.FRD'), 'rb').read())}):
             sound = trams.sound(index, slot)
             if sound is not None:
                 self.sounds[slot] = sound
@@ -564,7 +565,7 @@ class TrackSounds:
 
     def _sources(self, track_dir, frame):
         out = []
-        for x, y, z, slot, periodic in sound_sources(open(os.path.join(track_dir, 'TR.FRD'), 'rb').read()):
+        for x, y, z, slot, periodic in sound_sources(open(source.path(track_dir, 'TR.FRD'), 'rb').read()):
             if slot not in self.sounds:
                 continue
             pos = frame.point((x, y + 1.0, z))
